@@ -55,7 +55,9 @@ export default function POS() {
       if (error) throw error;
       setCart([]); setPayment('');
       navigate('/transactions');
-    } catch (e: any) { setError(e.message); }
+    } catch (e: unknown) {
+  setError(e instanceof Error ? e.message : 'Terjadi kesalahan');
+}
     setLoading(false);
   };
 

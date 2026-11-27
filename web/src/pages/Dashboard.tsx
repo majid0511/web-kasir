@@ -30,8 +30,14 @@ export default function Dashboard() {
       supabase.from('transactions').select('total_amount'),
       supabase.from('products').select('stock'),
     ]).then(([txRes, prodRes]) => {
-      const revenue = (txRes.data || []).reduce((s: number, t: any) => s + (t.total_amount ?? 0), 0);
-      const stock = (prodRes.data || []).reduce((s: number, p: any) => s + (p.stock ?? 0), 0);
+      type TransactionRow = { total_amount: number | null };
+      type ProductRow = { stock: number | null };
+
+      const transactions = (txRes.data ?? []) as TransactionRow[];
+      const products = (prodRes.data ?? []) as ProductRow[];
+
+      const revenue = transactions.reduce((sum, item) => sum + (item.total_amount ?? 0), 0);
+      const stock = products.reduce((sum, item) => sum + (item.stock ?? 0), 0);
       setStats({ revenue, transactions: (txRes.data || []).length, stock });
     });
   }, [session]);

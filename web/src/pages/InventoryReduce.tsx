@@ -25,7 +25,9 @@ export default function InventoryReduce() {
       const { error } = await supabase.rpc('adjust_stock', { p_product_id: id, p_change: -qty, p_notes: notes, p_user_id: user.id });
       if (error) throw error;
       navigate(`/inventory/${id}/history`);
-    } catch (e: any) { setError(e.message); }
+    } catch (e: unknown) {
+  setError(e instanceof Error ? e.message : 'Terjadi kesalahan');
+}
     setLoading(false);
   };
 

@@ -28,11 +28,7 @@ export default function ProductCreate() {
   }, []);
 
   useEffect(() => {
-    if (!orgId) {
-      setCategories([]);
-      setCategoryId('');
-      return;
-    }
+if (!orgId) return;
     supabase.from('categories').select('id, name').eq('organization_id', orgId).order('name').then(({ data }) => {
       setCategories(data || []);
       setCategoryId('');
@@ -68,7 +64,17 @@ export default function ProductCreate() {
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="organization">Organisasi Pemilik</label>
-              <select id="organization" className="input select" required value={orgId} onChange={e => setOrgId(e.target.value)}>
+              <select
+  id="organization"
+  className="input select"
+  required
+  value={orgId}
+  onChange={e => {
+    setOrgId(e.target.value);
+    setCategoryId('');
+    setCategories([]);
+  }}
+>
                 <option value="">-- Pilih Organisasi --</option>
                 {organizations.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
               </select>
