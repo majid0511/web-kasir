@@ -1,47 +1,30 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Dashboard from './pages/Dashboard';
+import AppShell from './components/AppShell';
 import Login from './pages/Login';
-import OrganizationList from './pages/OrganizationList';
-import OrganizationCreate from './pages/OrganizationCreate';
-import OrganizationEdit from './pages/OrganizationEdit';
-import CategoryList from './pages/CategoryList';
-import CategoryCreate from './pages/CategoryCreate';
-import CategoryEdit from './pages/CategoryEdit';
-import ProductList from './pages/ProductList';
-import ProductCreate from './pages/ProductCreate';
-import ProductEdit from './pages/ProductEdit';
-import InventoryList from './pages/InventoryList';
-import InventoryAdd from './pages/InventoryAdd';
-import InventoryReduce from './pages/InventoryReduce';
-import InventoryHistory from './pages/InventoryHistory';
+import Dashboard from './pages/Dashboard';
 import POS from './pages/POS';
 import TransactionHistory from './pages/TransactionHistory';
+import ProductList from './pages/ProductList';
+import InventoryList from './pages/InventoryList';
+import CategoryList from './pages/CategoryList';
+import OrganizationList from './pages/OrganizationList';
 
-function App() {
+// Form tambah/ubah berupa modal di halaman daftar, jadi tidak ada route create/edit.
+export default function App() {
   return (
     <Router>
       <Routes>
         <Route path="/" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/organizations" element={<OrganizationList />} />
-        <Route path="/organizations/create" element={<OrganizationCreate />} />
-        <Route path="/organizations/:id/edit" element={<OrganizationEdit />} />
-        <Route path="/categories" element={<CategoryList />} />
-        <Route path="/categories/create" element={<CategoryCreate />} />
-        <Route path="/categories/:id/edit" element={<CategoryEdit />} />
-        <Route path="/products" element={<ProductList />} />
-        <Route path="/products/create" element={<ProductCreate />} />
-        <Route path="/products/:id/edit" element={<ProductEdit />} />
-        <Route path="/inventory" element={<InventoryList />} />
-        <Route path="/inventory/:id/add" element={<InventoryAdd />} />
-        <Route path="/inventory/:id/reduce" element={<InventoryReduce />} />
-        <Route path="/inventory/:id/history" element={<InventoryHistory />} />
-        <Route path="/pos" element={<POS />} />
-        <Route path="/transactions" element={<TransactionHistory />} />
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/pos" element={<POS />} />
+          <Route path="/transactions" element={<TransactionHistory />} />
+          <Route path="/products" element={<ProductList />} />
+          <Route path="/inventory" element={<InventoryList />} />
+          <Route path="/categories" element={<CategoryList />} />
+          <Route path="/organizations" element={<OrganizationList />} />
+        </Route>
       </Routes>
     </Router>
   );
 }
-
-export default App;

@@ -1,159 +1,192 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
-import '../styles/global.css';
-import Sidebar from '../components/Sidebar';
+import { rupiah } from '../lib/format';
+import Layout from '../components/Layout';
+import Modal, { ModalFooter } from '../components/Modal';
 
+type Org = { id: string; name: string };
+type Cat = { id: string; name: string; organization_id: string };
 type Product = {
-  id: string;
-  name: string;
-  sku?: string;
-  price: number;
-  stock: number;
-  description?: string;
-  organization_id: string;
-  category_id?: string;
-  organizations?: { name: string }[] | null;
-  categories?: { name: string }[] | null;
+  id: string; name: string; sku: string | null; price: number; stock: number; description: string | null;
+  organization_id: string; category_id: string | null;
+  organizations: { name: string } | null; categories: { name: string } | null;
 };
 
+type FormProps = { product: Product | null; orgs: Org[]; cats: Cat[]; onDone: () => void; onCancel: () => void };
+
+function ProductForm({ product, orgs, cats, onDone, onCancel }: FormProps) {
+  const [orgId, setOrgId] = useState(product?.organization_id ?? '');
+  const [categoryId, setCategoryId] = useState(product?.category_id ?? '');
+  const [name, setName] = useState(product?.name ?? '');
+  const [sku, setSku] = useState(product?.sku ?? '');
+  const [price, setPrice] = useState(product?.price?.toString() ?? '');
+  const [stock, setStock] = useState(product?.stock?.toString() ?? '0');
+  const [description, setDescription] = useState(product?.description ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const orgCats = cats.filter(c => c.organization_id === orgId);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setSaving(true); setError(null);
+    const row = {
+      organization_id: orgId,
+      category_id: categoryId || null,
+      name: name.trim(),
+      sku: sku.trim() || null,
+      price: parseFloat(price) || 0,
+      stock: parseInt(stock, 10) || 0,
+      description: description.trim() || null,
+    };
+    const { error } = product
+      ? await supabase.from('products').update(row).eq('id', product.id)
+      : await supabase.from('products').insert(row);
+    setSaving(false);
+    if (error) setError(error.message); else onDone();
+  };
+
+  return (
+    <form onSubmit={submit}>
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      <div className="form-row">
+        <div className="form-group">
+          <label htmlFor="p-org">Organisasi</label>
+          <select id="p-org" required className="input select" value={orgId} onChange={e => { setOrgId(e.target.value); setCategoryId(''); }}>
+            <option value="">-- Pilih --</option>
+            {orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label htmlFor="p-cat">Kategori</label>
+          <select id="p-cat" className="input select" value={categoryId} disabled={!orgId} onChange={e => setCategoryId(e.target.value)}>
+            <option value="">-- Tanpa kategori --</option>
+            {orgCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="form-group">
+        <label htmlFor="p-name">Nama Produk</label>
+        <input id="p-name" required autoFocus className="input" value={name} onChange={e => setName(e.target.value)} />
+      </div>
+      <div className="form-row">
+        <div className="form-group">
+          <label htmlFor="p-sku">SKU</label>
+          <input id="p-sku" className="input" value={sku} onChange={e => setSku(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="p-price">Harga Jual (Rp)</label>
+          <input id="p-price" type="number" min="0" step="1" required className="input" value={price} onChange={e => setPrice(e.target.value)} />
+        </div>
+      </div>
+      <div className="form-group">
+        <label htmlFor="p-stock">{product ? 'Stok' : 'Stok Awal'}</label>
+        <input id="p-stock" type="number" min="0" step="1" required className="input" value={stock} onChange={e => setStock(e.target.value)} />
+        {product && <p className="hint">Untuk mencatat penambahan/pengurangan lengkap dengan riwayat, gunakan menu Inventori.</p>}
+      </div>
+      <div className="form-group">
+        <label htmlFor="p-desc">Deskripsi</label>
+        <textarea id="p-desc" className="input" rows={3} value={description} onChange={e => setDescription(e.target.value)} />
+      </div>
+      <ModalFooter saving={saving} onCancel={onCancel} />
+    </form>
+  );
+}
+
 export default function ProductList() {
-  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
-  const [organizations, setOrganizations] = useState<Array<{ id: string; name: string }>>([]);
-  const [categories, setCategories] = useState<Array<{ id: string; name: string; organization_id: string }>>([]);
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [cats, setCats] = useState<Cat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [orgFilter, setOrgFilter] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [stockFilter, setStockFilter] = useState('all');
-  const mainRef = useRef<HTMLElement>(null);
-
-  useEffect(() => { if (mainRef.current) mainRef.current.classList.add('fade-in'); }, []);
+  const [editing, setEditing] = useState<Product | 'new' | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      supabase.from('organizations').select('id, name').order('name'),
-      supabase.from('categories').select('id, name, organization_id').order('name'),
-    ]).then(([orgRes, catRes]) => {
-      if (!orgRes.error) setOrganizations(orgRes.data || []);
-      if (!catRes.error) setCategories(catRes.data || []);
-      loadProducts();
-    });
+    supabase.from('organizations').select('id, name').order('name').then(({ data }) => setOrgs(data || []));
+    supabase.from('categories').select('id, name, organization_id').order('name').then(({ data }) => setCats(data || []));
   }, []);
 
-  const loadProducts = async () => {
-    try {
-      let query = supabase
-        .from('products')
-        .select('id, name, sku, price, stock, description, organization_id, category_id, organizations(name), categories(name)')
-        .order('name', { ascending: true });
-
-      if (orgFilter) query = query.eq('organization_id', orgFilter);
-      if (catFilter) query = query.eq('category_id', catFilter);
-      if (stockFilter === 'in_stock') query = query.gt('stock', 0);
-      if (stockFilter === 'out_of_stock') query = query.eq('stock', 0);
-
-      const { data, error } = await query;
-      if (error) throw error;
-      setProducts(data || []);
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
+  const load = () => {
+    let q = supabase
+      .from('products')
+      .select('id, name, sku, price, stock, description, organization_id, category_id, organizations(name), categories(name)')
+      .order('name');
+    if (orgFilter) q = q.eq('organization_id', orgFilter);
+    if (catFilter) q = q.eq('category_id', catFilter);
+    if (stockFilter === 'in_stock') q = q.gt('stock', 0);
+    if (stockFilter === 'out_of_stock') q = q.eq('stock', 0);
+    return q.then(({ data, error }) => {
+      if (error) setError(error.message); else { setError(null); setProducts((data as any) || []); }
       setLoading(false);
-    }
+    });
   };
+  useEffect(() => { load(); }, [orgFilter, catFilter, stockFilter]);
 
-  const filteredCategories = categories.filter(
-    c => !orgFilter || c.organization_id === orgFilter
-  );
-
-  const fmt = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+  const close = () => setEditing(null);
 
   return (
-    <div className="app-shell">
-      <Sidebar />
-      <main className="main-content" ref={mainRef}>
-        <div className="page-header flex items-center justify-between">
-          <div>
-            <h1>Daftar Produk</h1>
-          </div>
-          <button className="btn btn-primary" onClick={() => navigate('/products/create')}>+ Produk Baru</button>
-        </div>
+    <Layout
+      title="Produk"
+      subtitle="Kelola daftar produk dan harga"
+      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>+ Produk Baru</button>}
+    >
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
 
-        {error && <div className="alert alert-error">{error}</div>}
-
-        <div className="card" style={{ padding: '1rem 1.5rem' }}>
-          <div className="flex flex-wrap gap-3" style={{ gap: '1rem', alignItems: 'flex-end' }}>
-            <div className="form-group" style={{ marginBottom: 0, minWidth: '200px' }}>
-              <label>Organisasi</label>
-              <select className="input select" value={orgFilter} onChange={e => { setOrgFilter(e.target.value); setCatFilter(''); }}>
-                <option value="">Semua Organisasi</option>
-                {organizations.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </div>
-            <div className="form-group" style={{ marginBottom: 0, minWidth: '200px' }}>
-              <label>Kategori</label>
-              <select className="input select" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
-                <option value="">Semua Kategori</option>
-                {filteredCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-            <div className="form-group" style={{ marginBottom: 0, minWidth: '160px' }}>
-              <label>Status Stok</label>
-              <select className="input select" value={stockFilter} onChange={e => setStockFilter(e.target.value)}>
-                <option value="all">Semua</option>
-                <option value="in_stock">Tersedia</option>
-                <option value="out_of_stock">Habis</option>
-              </select>
-            </div>
-            <button className="btn btn-primary" onClick={loadProducts}>Terapkan</button>
-          </div>
+      <div className="toolbar">
+        <div className="form-group">
+          <label htmlFor="f-org">Organisasi</label>
+          <select id="f-org" className="input select" value={orgFilter} onChange={e => { setOrgFilter(e.target.value); setCatFilter(''); }}>
+            <option value="">Semua</option>
+            {orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
         </div>
-
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Organisasi</th>
-                <th>Kategori</th>
-                <th>Nama Produk</th>
-                <th>SKU</th>
-                <th>Harga</th>
-                <th>Stok</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={7}>Memuat…</td></tr>
-              ) : products.length === 0 ? (
-                <tr><td colSpan={7}>Tidak ada produk yang cocok.</td></tr>
-              ) : (
-                products.map(p => (
-                  <tr key={p.id}>
-                    <td>
-                      <span className="badge badge-blue">{p.organizations?.[0]?.name || '-'}</span>
-                    </td>
-                    <td>
-                      <span className="badge badge-gray">{p.categories?.[0]?.name || '-'}</span>
-                    </td>
-                    <td>{p.name}</td>
-                    <td>{p.sku || '-'}</td>
-                    <td>{fmt(p.price)}</td>
-                    <td>
-                      <span className={`badge ${p.stock > 0 ? 'badge-green' : 'badge-red'}`}>{p.stock}</span>
-                    </td>
-                    <td>
-                      <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/products/${p.id}/edit`)}>Ubah</button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="form-group">
+          <label htmlFor="f-cat">Kategori</label>
+          <select id="f-cat" className="input select" value={catFilter} onChange={e => setCatFilter(e.target.value)}>
+            <option value="">Semua</option>
+            {cats.filter(c => !orgFilter || c.organization_id === orgFilter).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
         </div>
-      </main>
-    </div>
+        <div className="form-group">
+          <label htmlFor="f-stock">Stok</label>
+          <select id="f-stock" className="input select" value={stockFilter} onChange={e => setStockFilter(e.target.value)}>
+            <option value="all">Semua</option>
+            <option value="in_stock">Tersedia</option>
+            <option value="out_of_stock">Habis</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr><th>Organisasi</th><th>Kategori</th><th>Produk</th><th>SKU</th><th className="num">Harga</th><th className="num">Stok</th><th></th></tr>
+          </thead>
+          <tbody>
+            {loading ? <tr><td colSpan={7} className="empty">Memuat…</td></tr>
+              : products.length === 0 ? <tr><td colSpan={7} className="empty">Tidak ada produk yang cocok.</td></tr>
+              : products.map(p => (
+                <tr key={p.id}>
+                  <td><span className="badge badge-info">{p.organizations?.name || '-'}</span></td>
+                  <td>{p.categories?.name ? <span className="badge badge-gray">{p.categories.name}</span> : '-'}</td>
+                  <td>{p.name}</td>
+                  <td>{p.sku || '-'}</td>
+                  <td className="num">{rupiah(p.price)}</td>
+                  <td className="num"><span className={`badge ${p.stock > 0 ? 'badge-success' : 'badge-danger'}`}>{p.stock}</span></td>
+                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Ubah</button></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={editing !== null} title={editing === 'new' ? 'Produk Baru' : 'Ubah Produk'} onClose={close}>
+        {editing && (
+          <ProductForm product={editing === 'new' ? null : editing} orgs={orgs} cats={cats} onCancel={close} onDone={() => { close(); load(); }} />
+        )}
+      </Modal>
+    </Layout>
   );
 }

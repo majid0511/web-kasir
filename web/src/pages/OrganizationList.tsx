@@ -1,44 +1,76 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
-import '../styles/global.css';
-import Sidebar from '../components/Sidebar';
+import Layout from '../components/Layout';
+import Modal, { ModalFooter } from '../components/Modal';
 
-export default function OrganizationList() {
-  const navigate = useNavigate();
-  const [orgs, setOrgs] = useState<Array<{ id: string; name: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  const mainRef = useRef<HTMLElement>(null);
+type Org = { id: string; name: string };
 
-  useEffect(() => { if (mainRef.current) mainRef.current.classList.add('fade-in'); }, []);
-  useEffect(() => {
-    supabase.from('organizations').select('id, name').then(({ data }) => { setOrgs(data || []); setLoading(false); });
-  }, []);
+function OrgForm({ org, onDone, onCancel }: { org: Org | null; onDone: () => void; onCancel: () => void }) {
+  const [name, setName] = useState(org?.name ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setSaving(true); setError(null);
+    const row = { name: name.trim() };
+    const { error } = org
+      ? await supabase.from('organizations').update(row).eq('id', org.id)
+      : await supabase.from('organizations').insert(row);
+    setSaving(false);
+    if (error) setError(error.message); else onDone();
+  };
 
   return (
-    <div className="app-shell">
-      <Sidebar />
-      <main className="main-content" ref={mainRef}>
-        <div className="page-header flex items-center justify-between">
-          <div><h1>Daftar Organisasi</h1></div>
-          <button className="btn btn-primary" onClick={() => navigate('/organizations/create')}>+ Organisasi Baru</button>
-        </div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Nama</th><th>Aksi</th></tr></thead>
-            <tbody>
-              {loading ? <tr><td colSpan={2}>Memuat…</td></tr>
-                : orgs.length === 0 ? <tr><td colSpan={2}>Belum ada organisasi.</td></tr>
-                : orgs.map(o => (
-                  <tr key={o.id}>
-                    <td>{o.name}</td>
-                    <td><button className="btn btn-ghost btn-sm" onClick={() => navigate(`/organizations/${o.id}/edit`)}>Ubah</button></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </div>
+    <form onSubmit={submit}>
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      <div className="form-group">
+        <label htmlFor="org-name">Nama Organisasi</label>
+        <input id="org-name" required autoFocus className="input" value={name} onChange={e => setName(e.target.value)} />
+      </div>
+      <ModalFooter saving={saving} onCancel={onCancel} />
+    </form>
+  );
+}
+
+export default function OrganizationList() {
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Org | 'new' | null>(null);
+
+  const load = () =>
+    supabase.from('organizations').select('id, name').order('name').then(({ data }) => {
+      setOrgs(data || []);
+      setLoading(false);
+    });
+  useEffect(() => { load(); }, []);
+
+  const close = () => setEditing(null);
+
+  return (
+    <Layout
+      title="Organisasi"
+      subtitle="Pemilik produk dan transaksi"
+      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>+ Organisasi Baru</button>}
+    >
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead><tr><th>Nama</th><th></th></tr></thead>
+          <tbody>
+            {loading ? <tr><td colSpan={2} className="empty">Memuat…</td></tr>
+              : orgs.length === 0 ? <tr><td colSpan={2} className="empty">Belum ada organisasi.</td></tr>
+              : orgs.map(o => (
+                <tr key={o.id}>
+                  <td>{o.name}</td>
+                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => setEditing(o)}>Ubah</button></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={editing !== null} title={editing === 'new' ? 'Organisasi Baru' : 'Ubah Organisasi'} onClose={close}>
+        {editing && <OrgForm org={editing === 'new' ? null : editing} onCancel={close} onDone={() => { close(); load(); }} />}
+      </Modal>
+    </Layout>
   );
 }
