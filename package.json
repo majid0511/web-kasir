@@ -1,0 +1,27 @@
+{
+  "name": "wahidiyah-store",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "web",
+    "mobile",
+    "shared",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev:web",
+    "dev:web": "npm --workspace web run dev",
+    "build": "npm run build:web",
+    "build:web": "npm --workspace web run build",
+    "dev:mobile": "npm --workspace mobile start",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.2",
+    "eslint": "^9.5.0",
+    "prettier": "^3.3.3",
+    "vite": "^5.2.0",
+    "@vitejs/plugin-react-swc": "^3.5.0"
+  }
+}
