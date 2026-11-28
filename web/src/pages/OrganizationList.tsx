@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Navigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 import Modal, { ModalFooter } from '../components/Modal';
 
@@ -33,6 +35,7 @@ function OrgForm({ org, onDone, onCancel }: { org: Org | null; onDone: () => voi
 }
 
 export default function OrganizationList() {
+  const { isSuperAdmin } = useAuth();
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Org | 'new' | null>(null);
@@ -42,7 +45,9 @@ export default function OrganizationList() {
       setOrgs(data || []);
       setLoading(false);
     });
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (isSuperAdmin) load(); }, [isSuperAdmin]);
+
+  if (!isSuperAdmin) return <Navigate to="/dashboard" replace />;
 
   const close = () => setEditing(null);
 

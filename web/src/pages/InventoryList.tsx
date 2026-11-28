@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import { tanggal } from '../lib/format';
+import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 import Modal, { ModalFooter } from '../components/Modal';
 
@@ -21,13 +22,10 @@ function StockForm({ action, onDone, onCancel }: { action: Action; onDone: () =>
     if (isNaN(qty) || qty <= 0) { setError('Jumlah harus lebih besar dari 0'); return; }
     if (!add && qty > action.item.stock) { setError(`Stok hanya tersisa ${action.item.stock}`); return; }
     setSaving(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setError('Tidak terautentikasi'); setSaving(false); return; }
     const { error } = await supabase.rpc('adjust_stock', {
       p_product_id: action.item.id,
       p_change: add ? qty : -qty,
       p_notes: notes.trim(),
-      p_user_id: user.id,
     });
     setSaving(false);
     if (error) setError(error.message); else onDone();
@@ -83,6 +81,7 @@ function History({ productId }: { productId: string }) {
 const titles = { add: 'Tambah Stok', reduce: 'Kurangi Stok', history: 'Riwayat Stok' };
 
 export default function InventoryList() {
+  const { canManage } = useAuth();
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<Action | null>(null);
@@ -111,8 +110,8 @@ export default function InventoryList() {
                   <td className="num"><span className={`badge ${p.stock > 0 ? 'badge-success' : 'badge-danger'}`}>{p.stock}</span></td>
                   <td className="num">
                     <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
-                      <button className="btn btn-success btn-sm" onClick={() => setAction({ mode: 'add', item: p })}>Tambah</button>
-                      <button className="btn btn-danger btn-sm" onClick={() => setAction({ mode: 'reduce', item: p })}>Kurangi</button>
+                      {canManage && <button className="btn btn-success btn-sm" onClick={() => setAction({ mode: 'add', item: p })}>Tambah</button>}
+                      {canManage && <button className="btn btn-danger btn-sm" onClick={() => setAction({ mode: 'reduce', item: p })}>Kurangi</button>}
                       <button className="btn btn-ghost btn-sm" onClick={() => setAction({ mode: 'history', item: p })}>Riwayat</button>
                     </div>
                   </td>

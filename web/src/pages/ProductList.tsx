@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
+import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 import Modal, { ModalFooter } from '../components/Modal';
 
@@ -93,6 +94,7 @@ function ProductForm({ product, orgs, cats, onDone, onCancel }: FormProps) {
 }
 
 export default function ProductList() {
+  const { canManage } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [cats, setCats] = useState<Cat[]>([]);
@@ -130,7 +132,7 @@ export default function ProductList() {
     <Layout
       title="Produk"
       subtitle="Kelola daftar produk dan harga"
-      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>+ Produk Baru</button>}
+      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Produk Baru</button> : undefined}
     >
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
@@ -175,7 +177,7 @@ export default function ProductList() {
                   <td>{p.sku || '-'}</td>
                   <td className="num">{rupiah(p.price)}</td>
                   <td className="num"><span className={`badge ${p.stock > 0 ? 'badge-success' : 'badge-danger'}`}>{p.stock}</span></td>
-                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Ubah</button></td>
+                  <td className="num">{canManage && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Ubah</button>}</td>
                 </tr>
               ))}
           </tbody>

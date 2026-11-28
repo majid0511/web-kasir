@@ -40,11 +40,9 @@ export default function POS() {
     if (cart.length === 0) { setError('Keranjang kosong'); return; }
     if (paid < total) { setError('Pembayaran tidak cukup'); return; }
     setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setError('Tidak terautentikasi'); setLoading(false); return; }
+    // Harga, kasir, dan organisasi ditentukan server; klien hanya mengirim produk dan jumlah.
     const { error } = await supabase.rpc('create_transaction', {
-      p_cashier_id: user.id,
-      p_items: cart.map(i => ({ product_id: i.product_id, quantity: i.qty, unit_price: i.price })),
+      p_items: cart.map(i => ({ product_id: i.product_id, quantity: i.qty })),
       p_payment_amount: paid,
     });
     setLoading(false);

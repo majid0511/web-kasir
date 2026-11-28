@@ -124,8 +124,10 @@ Backend menggunakan Supabase Cloud sepenuhnya — tidak ada server Node.js maupu
 
 1. Buka **Dashboard Supabase → SQL Editor → New Query**.
 2. Copy-paste seluruh isi [manual_full_migration.sql](backend/supabase/manual_full_migration.sql) lalu klik **Run**.
-3. *(Opsional)* Jalankan [seed_test_data.sql](backend/supabase/seed_test_data.sql) untuk mengisi data contoh.
-4. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` pada `web/.env` sesuai kredensial proyek Supabase Anda.
+   Folder `backend/supabase/migrations/` adalah riwayat lama; jangan dijalankan untuk setup baru.
+3. **Wajib:** jalankan [hardening.sql](backend/supabase/hardening.sql) dengan cara yang sama. File ini mengunci RLS per organisasi/role dan membuat fungsi RPC yang aman. Baca komentar di bagian atasnya, terutama soal baris `profiles` untuk tiap user.
+4. *(Opsional, hanya DB kosong)* Jalankan [seed_test_data.sql](backend/supabase/seed_test_data.sql) untuk mengisi data contoh.
+5. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` pada `web/.env` sesuai kredensial proyek Supabase Anda.
 
 ---
 

@@ -35,8 +35,9 @@ Make sure you have **access credentials** for all services:
 3. **Apply migrations via Web SQL Editor** (run once for the new project):
    - Open **SQL Editor → New Query** in the Supabase Dashboard.
    - Paste the contents of `backend/supabase/manual_full_migration.sql` and click **Run**.
+   - **Then run `backend/supabase/hardening.sql`** (required): replaces the open RLS policies with per-organization/role policies and creates the safe RPCs. Make sure every Auth user has a matching row in `public.profiles` (see the comments at the top of that file).
    - *(Optional)* Run `backend/supabase/seed_test_data.sql` for sample test data.
-   This creates tables, RLS policies, and RPCs (`adjust_stock`, `create_transaction`, `create_organization`).
+   This creates tables, RLS policies, and RPCs (`adjust_stock`, `create_transaction`).
 4. **Configure Edge Function secrets (if deploying Edge Functions)** in **Settings → Edge Functions** in the Supabase Dashboard (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
 5. **Enable Row‑Level Security** – `manual_full_migration.sql` already enables RLS and base policies on all tables.
 6. **Upload any static assets** (e.g., product images) to Supabase Storage bucket `public`. Use the bucket name `product-images`.

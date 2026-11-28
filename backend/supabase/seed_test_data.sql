@@ -1,4 +1,12 @@
 -- Seed test data for local testing
+-- PERINGATAN: file ini MENGHAPUS semua organisasi, produk, profil, transaksi, dan riwayat stok.
+-- Hanya untuk database kosong / pengembangan. Otomatis batal jika sudah ada transaksi.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM public.transactions) THEN
+    RAISE EXCEPTION 'Seed dibatalkan: tabel transactions sudah berisi data.';
+  END IF;
+END $$;
+
 -- Reset tables to a clean state
 TRUNCATE TABLE public.products,
           public.categories,

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { rupiah } from '../lib/format';
+import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 
 export default function Dashboard() {
-  const { session } = useOutletContext<{ session: Session }>();
+  const { session } = useAuth();
   const [stats, setStats] = useState({ revenue: 0, transactions: 0, stock: 0 });
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 import Modal, { ModalFooter } from '../components/Modal';
 
@@ -42,6 +43,7 @@ function CategoryForm({ cat, orgs, onDone, onCancel }: { cat: Cat | null; orgs: 
 }
 
 export default function CategoryList() {
+  const { canManage } = useAuth();
   const [cats, setCats] = useState<Cat[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +66,7 @@ export default function CategoryList() {
     <Layout
       title="Kategori"
       subtitle="Kelompokkan produk per organisasi"
-      action={<button className="btn btn-primary" onClick={() => setEditing('new')}>+ Kategori Baru</button>}
+      action={canManage ? <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Kategori Baru</button> : undefined}
     >
       <div className="table-wrap">
         <table className="data-table">
@@ -76,7 +78,7 @@ export default function CategoryList() {
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td><span className="badge badge-info">{c.organizations?.name || '-'}</span></td>
-                  <td className="num"><button className="btn btn-ghost btn-sm" onClick={() => setEditing(c)}>Ubah</button></td>
+                  <td className="num">{canManage && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(c)}>Ubah</button>}</td>
                 </tr>
               ))}
           </tbody>
