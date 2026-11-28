@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AuthContext, Role } from '../lib/auth';
+import { useSmoothScroll } from '../lib/useSmoothScroll';
 import Sidebar from './Sidebar';
 
 type Profile = { role: Role; organization_id: string | null };
@@ -22,6 +23,7 @@ export default function AppShell() {
   const [profileState, setProfileState] = useState<ProfileState>('loading');
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  useSmoothScroll();
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setChecking(false); });

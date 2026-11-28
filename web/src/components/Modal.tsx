@@ -23,6 +23,7 @@ export default function Modal({ open, title, onClose, children }: ModalProps) {
       ref={ref}
       className="modal"
       aria-label={title}
+      data-lenis-prevent
       onClose={onClose}
       onClick={e => { if (e.target === ref.current) onClose(); }}
     >

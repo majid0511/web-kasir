@@ -6,10 +6,10 @@ Sistem Point-of-Sale (POS) lengkap dengan manajemen inventori, keuangan, dan pel
 
 | Layer | Teknologi |
 |-------|-----------|
-| Web Frontend | React 18 + TypeScript + Vite + Tailwind CSS |
-| Mobile | React Native + Expo (Android & iOS) |
+| Web Frontend | React 18 + TypeScript + Vite + CSS biasa (`web/src/styles/global.css`) |
+| Mobile | Belum ada (rencana: React Native + Expo) |
 | Backend | Supabase (Auth, PostgreSQL, Edge Functions, Storage) |
-| Deployment | Vercel (web) · Supabase (backend) · Expo EAS (mobile) |
+| Deployment | Vercel (web) · Supabase (backend) |
 
 ---
 
@@ -47,11 +47,10 @@ kasir/
 │   ├── package.json
 │   ├── .env
 │   └── .env.example
-├── backend/              # Supabase migrations, RLS policies & edge functions
+├── backend/              # Skema SQL (satu file) dan Edge Function Supabase
 ├── docs/                 # Panduan deployment (DEPLOYMENT_GUIDE.md)
 ├── .env                  # Template/salinan env di root
 ├── .env.example
-├── jest.config.js
 ├── package.json          # Root workspace config
 └── README.md
 ```
@@ -124,10 +123,20 @@ Backend menggunakan Supabase Cloud sepenuhnya — tidak ada server Node.js maupu
 
 1. Buka **Dashboard Supabase → SQL Editor → New Query**.
 2. Copy-paste seluruh isi [manual_full_migration.sql](backend/supabase/manual_full_migration.sql) lalu klik **Run**.
-   Folder `backend/supabase/migrations/` adalah riwayat lama; jangan dijalankan untuk setup baru.
-3. **Wajib:** jalankan [hardening.sql](backend/supabase/hardening.sql) dengan cara yang sama. File ini mengunci RLS per organisasi/role dan membuat fungsi RPC yang aman. Baca komentar di bagian atasnya, terutama soal baris `profiles` untuk tiap user.
-4. *(Opsional, hanya DB kosong)* Jalankan [seed_test_data.sql](backend/supabase/seed_test_data.sql) untuk mengisi data contoh.
-5. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` pada `web/.env` sesuai kredensial proyek Supabase Anda.
+   Ini **satu-satunya file skema**: tabel, RLS per organisasi/role, dan fungsi RPC yang aman. File ini aman dijalankan
+   ulang kapan pun (untuk setup baru maupun memperbarui database yang sudah ada) dan tidak menghapus data.
+3. Buat akun **super admin pertama**: tambahkan user di **Authentication → Users → Add user**, lalu jalankan di SQL Editor
+   (contoh lengkap ada di komentar bagian atas `manual_full_migration.sql`):
+   ```sql
+   insert into public.profiles (id, email, role)
+   select id, email, 'super_admin' from auth.users where email = 'emailmu@contoh.com'
+   on conflict (id) do update set role = 'super_admin';
+   ```
+4. Deploy Edge Function `create-user` agar super admin bisa menambah akun dari menu **Pengguna**
+   (lihat [Deployment Guide](docs/DEPLOYMENT_GUIDE.md), bagian Edge Function).
+5. *(Opsional, hanya DB kosong)* Jalankan [seed_test_data.sql](backend/supabase/seed_test_data.sql) untuk mengisi data contoh.
+   Akun di seed hanya baris `profiles` tanpa password, jadi tidak bisa dipakai login.
+6. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` pada `web/.env` sesuai kredensial proyek Supabase Anda.
 
 ---
 
@@ -142,7 +151,8 @@ Backend menggunakan Supabase Cloud sepenuhnya — tidak ada server Node.js maupu
 | Kategori | `/categories` |
 | Inventori | `/inventory` |
 | Riwayat Transaksi | `/transactions` |
-| Organisasi | `/organizations` |
+| Organisasi | `/organizations` (super admin) |
+| Pengguna | `/users` (super admin) |
 
 ---
 

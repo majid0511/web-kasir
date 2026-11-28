@@ -39,8 +39,8 @@ This project (`kasir`) follows **Ponytail** together with **Google Chrome Modern
   - Use semantic HTML (`<button>`, `<label>`, `<dialog>`, `<input type="date">`, native `required`/`min`/`pattern` form validation) and modern CSS (Flexbox, Grid, `:has()`, container queries) instead of custom JS widgets or extra dependencies.
   - Use standard browser APIs (`fetch`, `URL`, `URLSearchParams`, `Intl.NumberFormat` / `Intl.DateTimeFormat`, `crypto.randomUUID()`) instead of polyfills or helper wrappers.
 - **Keep existing architecture & conventions:**
-  - Web frontend lives in `web/` (React 18, TypeScript, Vite, Tailwind CSS, `@supabase/supabase-js`).
-  - Backend lives in `backend/` (Supabase SQL migrations, RLS policies, and Edge Functions).
+  - Web frontend lives in `web/` (React 18, TypeScript, Vite, plain CSS in `src/styles/global.css`, `@supabase/supabase-js`).
+  - Backend lives in `backend/` (the single idempotent SQL schema `supabase/manual_full_migration.sql` with RLS policies and RPCs, plus Edge Functions).
   - Never remove existing functionality just to simplify implementation, and avoid unrelated refactoring.
 - **Security, validation, and accessibility:**
   - Preserve Supabase RLS policies, auth checks, and input validation at all trust boundaries.

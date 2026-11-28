@@ -13,7 +13,10 @@ const links = [
   { to: '/inventory', label: 'Inventori', icon: icon(<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />) },
   { to: '/categories', label: 'Kategori', icon: icon(<path d="M4 6h16M4 12h16M4 18h7" />) },
   { to: '/organizations', label: 'Organisasi', icon: icon(<><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></>) },
+  { to: '/users', label: 'Pengguna', icon: icon(<><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></>) },
 ];
+
+const superOnly = new Set(['/organizations', '/users']);
 
 export default function Sidebar({ open, isSuperAdmin }: { open: boolean; isSuperAdmin: boolean }) {
   const navigate = useNavigate();
@@ -24,13 +27,13 @@ export default function Sidebar({ open, isSuperAdmin }: { open: boolean; isSuper
   };
 
   return (
-    <aside className={`sidebar${open ? ' open' : ''}`} aria-label="Navigasi utama">
+    <aside className={`sidebar${open ? ' open' : ''}`} aria-label="Navigasi utama" data-lenis-prevent>
       <div className="sidebar-brand">
         {icon(<><path d="M3 9l2-5h14l2 5" /><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0" /><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></>)}
         Wahidiyah Store
       </div>
       <ul className="sidebar-list">
-        {links.filter(l => isSuperAdmin || l.to !== '/organizations').map(l => (
+        {links.filter(l => isSuperAdmin || !superOnly.has(l.to)).map(l => (
           <li key={l.to}>
             <NavLink to={l.to} className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}>
               {l.icon}

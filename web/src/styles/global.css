@@ -246,6 +246,7 @@ textarea.input { resize: vertical; min-height: 80px; }
   font-size: 0.875rem;
 }
 .alert-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.alert-success { background: var(--success-bg); color: var(--success); border-color: var(--success); }
 
 /* ── Modal ────────────────────────────────────────────── */
 .modal {

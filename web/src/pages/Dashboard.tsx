@@ -4,30 +4,29 @@ import { rupiah } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import Layout from '../components/Layout';
 
+type Stats = { revenue: number; transactions: number; stock: number };
+
 export default function Dashboard() {
   const { session } = useAuth();
-  const [stats, setStats] = useState({ revenue: 0, transactions: 0, stock: 0 });
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  // Dijumlah di database (satu baris hasil), jadi tidak terpotong batas 1000 baris API.
   useEffect(() => {
-    Promise.all([
-      supabase.from('transactions').select('total_amount').eq('status', 'completed'),
-      supabase.from('products').select('stock'),
-    ]).then(([tx, prod]) => {
-      const txs = tx.data || [];
-      setStats({
-        revenue: txs.reduce((s: number, t: any) => s + Number(t.total_amount ?? 0), 0),
-        transactions: txs.length,
-        stock: (prod.data || []).reduce((s: number, p: any) => s + (p.stock ?? 0), 0),
-      });
+    supabase.rpc('dashboard_stats').then(({ data, error }) => {
+      if (error) { setError(error.message); return; }
+      const row = (data as Stats[] | null)?.[0];
+      setStats({ revenue: Number(row?.revenue ?? 0), transactions: Number(row?.transactions ?? 0), stock: Number(row?.stock ?? 0) });
     });
   }, []);
 
   return (
     <Layout title="Dashboard" subtitle={`Selamat datang, ${session.user.email}`}>
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
       <div className="stat-grid">
-        <div className="stat-card"><div className="stat-label">Total Pendapatan</div><div className="stat-value">{rupiah(stats.revenue)}</div></div>
-        <div className="stat-card"><div className="stat-label">Total Transaksi</div><div className="stat-value">{stats.transactions}</div></div>
-        <div className="stat-card"><div className="stat-label">Total Stok</div><div className="stat-value">{stats.stock}</div></div>
+        <div className="stat-card"><div className="stat-label">Total Pendapatan</div><div className="stat-value">{stats ? rupiah(stats.revenue) : '…'}</div></div>
+        <div className="stat-card"><div className="stat-label">Total Transaksi</div><div className="stat-value">{stats ? stats.transactions : '…'}</div></div>
+        <div className="stat-card"><div className="stat-label">Total Stok</div><div className="stat-value">{stats ? stats.stock : '…'}</div></div>
       </div>
     </Layout>
   );

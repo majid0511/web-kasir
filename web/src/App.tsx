@@ -8,6 +8,7 @@ import ProductList from './pages/ProductList';
 import InventoryList from './pages/InventoryList';
 import CategoryList from './pages/CategoryList';
 import OrganizationList from './pages/OrganizationList';
+import UserList from './pages/UserList';
 
 // Form tambah/ubah berupa modal di halaman daftar, jadi tidak ada route create/edit.
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/inventory" element={<InventoryList />} />
           <Route path="/categories" element={<CategoryList />} />
           <Route path="/organizations" element={<OrganizationList />} />
+          <Route path="/users" element={<UserList />} />
         </Route>
       </Routes>
     </Router>
