@@ -1,6 +1,15 @@
 import { supabase } from './supabase';
+import { isNetworkError, UnknownOutcomeError } from './errors';
 import type { Product } from './cart';
 import type { ReceiptData } from './escpos';
+
+export type Org = { id: string; name: string };
+
+export async function fetchOrganizations(): Promise<Org[]> {
+  const { data, error } = await supabase.from('organizations').select('id, name').order('name');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Org[];
+}
 
 const PAGE = 1000; // batas baris per permintaan PostgREST
 
@@ -25,23 +34,24 @@ export async function fetchProducts(organizationId: string): Promise<Product[]> 
 /** Panggil RPC server. Harga dihitung server dari database, bukan dari aplikasi. */
 export async function createTransaction(items: { product_id: string; quantity: number }[], paid: number): Promise<string> {
   const { data, error } = await supabase.rpc('create_transaction', { p_items: items, p_payment_amount: paid });
-  if (error) throw new Error(error.message);
+  if (error) throw isNetworkError(error) ? new UnknownOutcomeError() : new Error(error.message);
   return data as string;
 }
 
-export type TxRow = { id: string; total_amount: number; payment_amount: number; change_given: number; status: string; created_at: string };
+export type TxRow = { org_name: string | null; id: string; total_amount: number; payment_amount: number; change_given: number; status: string; created_at: string };
 
 export async function fetchTransactions(limit = 50, before?: string): Promise<TxRow[]> {
   let q = supabase
     .from('transactions')
-    .select('id, total_amount, payment_amount, change_given, status, created_at')
+    .select('id, total_amount, payment_amount, change_given, status, created_at, organizations(name)')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (before) q = q.lt('created_at', before);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return (data ?? []).map(r => ({
+  return (data ?? []).map(({ organizations, ...r }) => ({
     ...r,
+    org_name: (organizations as unknown as { name: string } | null)?.name ?? null,
     total_amount: Number(r.total_amount),
     payment_amount: Number(r.payment_amount),
     change_given: Number(r.change_given),

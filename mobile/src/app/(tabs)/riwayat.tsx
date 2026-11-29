@@ -4,12 +4,15 @@ import { useRouter } from 'expo-router';
 import { Button, Empty, Notice, text } from '../../components/ui';
 import { fetchTransactions, type TxRow } from '../../lib/data';
 import { rupiah, tanggal } from '../../lib/format';
+import { useAuth } from '../../lib/auth';
 import { c, r } from '../../lib/theme';
 
 const PAGE = 30;
 
 export default function Riwayat() {
   const router = useRouter();
+  const { profile } = useAuth();
+  const showOrg = profile?.role === 'super_admin';
   const [rows, setRows] = useState<TxRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
@@ -52,6 +55,7 @@ export default function Riwayat() {
           <View style={{ flex: 1 }}>
             <Text style={text.strong}>{rupiah(t.total_amount)}</Text>
             <Text style={text.muted}>{tanggal(t.created_at)} · #{t.id.slice(0, 8).toUpperCase()}</Text>
+            {showOrg && t.org_name && <Text style={text.muted}>{t.org_name}</Text>}
           </View>
           {t.status !== 'completed' && <Text style={s.cancel}>Dibatalkan</Text>}
         </Pressable>

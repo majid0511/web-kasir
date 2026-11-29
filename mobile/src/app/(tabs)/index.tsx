@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Empty, Notice, text } from '../../components/ui';
 import { addToCart, changeQty, countOf, parseAmount, quickAmounts, toRpcItems, totalOf, type Cart, type Product } from '../../lib/cart';
-import { createTransaction, fetchProducts } from '../../lib/data';
+import { createTransaction, fetchOrganizations, fetchProducts, type Org } from '../../lib/data';
 import { number, rupiah } from '../../lib/format';
 import { useAuth } from '../../lib/auth';
 import { c, r } from '../../lib/theme';
@@ -13,7 +13,13 @@ export default function Pos() {
   const { profile } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const orgId = profile?.organization_id ?? null;
+
+  // Kasir/admin terikat ke satu organisasi. Super admin (tanpa organisasi) memilihnya sendiri.
+  const fixedOrg = profile?.organization_id ?? null;
+  const canPickOrg = fixedOrg === null && profile?.role === 'super_admin';
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const orgId = fixedOrg ?? picked;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,14 +31,32 @@ export default function Pos() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
 
+  // Tiap pemuatan bernomor; hanya pemuatan terbaru yang boleh menulis hasilnya. Tanpa ini,
+  // respons lambat organisasi A bisa menimpa produk organisasi B yang baru dipilih.
+  const reqId = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++reqId.current;
     if (!orgId) { setLoading(false); return; }
-    try { setProducts(await fetchProducts(orgId)); setError(null); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Gagal memuat produk.'); }
+    try {
+      const list = await fetchProducts(orgId);
+      if (mine !== reqId.current) return;
+      setProducts(list); setError(null);
+    } catch (e) {
+      if (mine !== reqId.current) return;
+      setError(e instanceof Error ? e.message : 'Gagal memuat produk.');
+    }
     setLoading(false);
   }, [orgId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!canPickOrg) return;
+    fetchOrganizations()
+      .then(list => { setOrgs(list); setPicked(cur => cur ?? (list.length === 1 ? list[0].id : null)); })
+      .catch(e => setError(e instanceof Error ? e.message : 'Gagal memuat organisasi.'));
+  }, [canPickOrg]);
+
+  // Ganti organisasi = mulai bersih: produk, keranjang, dan pencarian organisasi lama dibuang.
+  useEffect(() => { setProducts([]); setCart([]); setQuery(''); setLoading(true); void load(); }, [load]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -69,16 +93,35 @@ export default function Pos() {
     }));
   }, [products]);
 
+  const orgPicker = canPickOrg ? (
+    <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
+      <Text style={[text.muted, { marginBottom: 6 }]}>Organisasi</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        {orgs.map(o => (
+          <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: o.id === picked }} onPress={() => setPicked(o.id)} style={[s.orgChip, o.id === picked && s.orgChipOn]}>
+            <Text style={{ color: o.id === picked ? c.brandInk : c.ink, fontWeight: '600' }}>{o.name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  ) : null;
+
   if (!orgId) {
     return (
-      <View style={{ padding: 16 }}>
-        <Notice kind="warn">Akun ini tidak terikat ke satu organisasi, jadi tidak bisa bertransaksi dari aplikasi kasir. Gunakan akun kasir atau admin organisasi.</Notice>
+      <View style={{ flex: 1 }}>
+        {orgPicker}
+        <View style={{ padding: 16 }}>
+          {canPickOrg
+            ? <Notice kind="warn">{orgs.length === 0 ? 'Belum ada organisasi. Buat dulu lewat aplikasi web.' : 'Pilih organisasi di atas untuk mulai bertransaksi.'}</Notice>
+            : <Notice kind="warn">Akun ini belum terikat ke organisasi. Hubungi super admin.</Notice>}
+        </View>
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1 }}>
+      {orgPicker}
       <View style={s.searchWrap}>
         <TextInput testID="search" style={s.search} value={query} onChangeText={setQuery} placeholder="Cari nama atau SKU" placeholderTextColor={c.muted} autoCorrect={false} />
       </View>
@@ -167,6 +210,8 @@ export default function Pos() {
 }
 
 const s = StyleSheet.create({
+  orgChip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.card },
+  orgChipOn: { backgroundColor: c.brand, borderColor: c.brand },
   searchWrap: { padding: 16, paddingTop: 4 },
   search: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: r.md, paddingHorizontal: 14, minHeight: 46, fontSize: 16, color: c.ink },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: r.md, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: c.line, gap: 12 },

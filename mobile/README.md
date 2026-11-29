@@ -10,7 +10,7 @@ Tidak ada: scan barcode, mode offline, manajemen produk/pengguna (itu tetap lewa
 - Login memakai akun Supabase yang sama dengan web. Hak akses diatur RLS di database, bukan di aplikasi.
 - Transaksi dibuat lewat fungsi database `create_transaction`. Aplikasi **hanya mengirim produk dan jumlah**; harga, total, kembalian, dan pengurangan stok dihitung server.
 - Aplikasi hanya memakai **anon key**. Jangan pernah menaruh `service_role` key di sini.
-- Aplikasi kasir terikat ke satu organisasi (`profiles.organization_id`). Akun super admin tanpa organisasi tidak bisa bertransaksi dari aplikasi ini; pakai akun kasir/admin organisasi.
+- Aplikasi kasir terikat ke satu organisasi (`profiles.organization_id`). Super admin memilih organisasi dulu di halaman kasir; satu transaksi selalu untuk satu organisasi.
 
 ## Prasyarat
 
@@ -67,7 +67,8 @@ Struk memakai teks ASCII saja (aksen dibuang) karena printer termal murah tidak 
 
 ## Catatan teknis
 
-- Sesi login disimpan di AsyncStorage dan diperbarui otomatis.
+- Sesi login disimpan di AsyncStorage dan diperbarui otomatis (cadangan Android dimatikan lewat `allowBackup: false`).
+- Jika koneksi putus saat membayar, hasilnya tidak diketahui: aplikasi meminta kasir mengecek tab Riwayat sebelum mengulang, supaya penjualan tidak tercatat dua kali.
 - Daftar produk dibaca per 1000 baris sampai habis (batas PostgREST).
 - Pustaka printer: `react-native-bluetooth-classic` (versi rc yang mendukung React Native baru). Hanya Android; iOS tidak mendukung Bluetooth klasik/SPP untuk printer seperti ini.
 - Ikon aplikasi masih placeholder bawaan Expo; ganti `assets/icon.png`, `adaptive-icon.png`, `splash-icon.png`.
