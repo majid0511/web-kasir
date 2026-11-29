@@ -47,6 +47,7 @@ kasir/
 │   ├── package.json
 │   ├── .env
 │   └── .env.example
+├── mobile/               # Aplikasi kasir Android (React Native + Expo), lihat mobile/README.md
 ├── backend/              # Skema SQL (satu file) dan Edge Function Supabase
 ├── docs/                 # Panduan deployment (DEPLOYMENT_GUIDE.md)
 ├── .env                  # Template/salinan env di root
